@@ -1,0 +1,16 @@
+Message-ID: <001@alpinetools.example>
+From: Alpine Tools Orders <orders@alpinetools.example>
+To: orders@our-company.example
+Subject: Order request
+Date: Thu, 26 Nov 2026 10:30:00 +0100
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+please send us 200 pcs hex screw M8 x 50 zinc plated
+and 100 pcs hex nut M8.
+
+Delivery needed by 20 March.
+
+Best regards,
+Alpine Tools Ltd
