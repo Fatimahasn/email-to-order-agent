@@ -1,0 +1,1 @@
+# app/core will hold the settings
