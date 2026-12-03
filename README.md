@@ -13,6 +13,7 @@ Status: work in progress.
    `cd backend`, `python -m venv .venv`, activate it, `pip install -r requirements.txt`
 4. Create the tables: `alembic upgrade head`
 5. Load demo data: `python -m app.db.seed`
+6. Ingest the sample emails: `python -m app.ingestion.service`
 
 ## Tests
 
