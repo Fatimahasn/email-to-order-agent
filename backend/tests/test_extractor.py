@@ -157,3 +157,84 @@ def test_missing_api_key_raises(monkeypatch):
     monkeypatch.setattr(extractor_module, "settings", fake_settings)
     with pytest.raises(ExtractionError):
         build_extractor()
+
+class FakeApiError(Exception):
+    """Mimics an API error that carries an HTTP status code."""
+
+    def __init__(self, code: int):
+        super().__init__(f"{code} error")
+        self.code = code
+
+
+class SequenceModels:
+    """Returns or raises the given outcomes, one per call."""
+
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls = 0
+
+    def generate_content(self, *, model, contents, config):
+        outcome = self.outcomes[min(self.calls, len(self.outcomes) - 1)]
+        self.calls += 1
+        if isinstance(outcome, Exception):
+            raise outcome
+        return SimpleNamespace(text=outcome)
+
+
+def make_retrying(outcomes, **kwargs):
+    models = SequenceModels(outcomes)
+    client = SimpleNamespace(models=models)
+    sleeps: list[float] = []
+    extractor = GeminiOrderExtractor(client, "test-model", sleep=sleeps.append, **kwargs)
+    return extractor, models, sleeps
+
+
+def extract_with(extractor):
+    return extractor.extract(
+        sender="a@test.example", subject="S", body="100 nuts", today=TODAY
+    )
+
+
+def test_transient_errors_are_retried_until_success():
+    extractor, models, sleeps = make_retrying(
+        [FakeApiError(503), FakeApiError(503), VALID_JSON]
+    )
+    order = extract_with(extractor)
+    assert order.items[0].quantity == 100
+    assert models.calls == 3
+    assert len(sleeps) == 2
+
+
+def test_gives_up_after_max_attempts():
+    extractor, models, sleeps = make_retrying([FakeApiError(503)], max_attempts=3)
+    with pytest.raises(ExtractionError) as info:
+        extract_with(extractor)
+    assert models.calls == 3
+    assert len(sleeps) == 2                       # no waiting after the last attempt
+    assert isinstance(info.value.__cause__, FakeApiError)
+
+
+@pytest.mark.parametrize("code", [400, 401, 403, 404])
+def test_permanent_errors_are_not_retried(code):
+    extractor, models, sleeps = make_retrying([FakeApiError(code)])
+    with pytest.raises(ExtractionError):
+        extract_with(extractor)
+    assert models.calls == 1
+    assert sleeps == []
+
+
+def test_rate_limit_is_retried():
+    extractor, models, _ = make_retrying([FakeApiError(429), VALID_JSON])
+    extract_with(extractor)
+    assert models.calls == 2
+
+
+def test_wait_time_grows_with_each_retry():
+    extractor, _, sleeps = make_retrying(
+        [FakeApiError(503), FakeApiError(503), FakeApiError(503), VALID_JSON],
+        base_delay=2.0,
+    )
+    extract_with(extractor)
+    # delays are at least 2, 4, 8 seconds (plus up to 1s of random jitter)
+    assert [s >= base for s, base in zip(sleeps, [2, 4, 8])] == [True, True, True]
+    assert sleeps[0] < sleeps[2]
