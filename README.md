@@ -15,6 +15,21 @@ Status: work in progress.
 5. Load demo data: `python -m app.db.seed`
 6. Ingest the sample emails: `python -m app.ingestion.service`
 
+## How product matching works
+
+For each product the customer asks for:
+
+1. **Retrieve**: PostgreSQL `pg_trgm` (`word_similarity`) ranks catalogue
+   products that resemble the text (minimum score 0.5, top 5).
+2. **Verify**: every number in the customer's text (sizes, part numbers)
+   must appear in the product name. This removes look-alikes such as a
+   6205 bearing for a 6204 request, which text similarity cannot tell apart.
+3. **Resolve**: one survivor is `matched`; several nearly tied are
+   `ambiguous`; none is `not_found`. Each result carries a reason for the
+   human reviewer.
+
+Try it: `python -m app.matching.demo`
+
 ## Tests
 
 Start the throwaway test database, then run pytest:
