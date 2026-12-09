@@ -14,6 +14,13 @@ Status: work in progress.
 4. Create the tables: `alembic upgrade head`
 5. Load demo data: `python -m app.db.seed`
 6. Ingest the sample emails: `python -m app.ingestion.service`
+7. Try the extractor on the stored emails (needs `GEMINI_API_KEY` in `.env`):
+   `python -m app.extraction.demo`
+
+8. Run the whole pipeline (ingest, extract, match, save orders):
+   `python -m app.pipeline.run`
+   Safe to run repeatedly. Emails that failed because of a temporary
+   error stay pending and are retried on the next run.
 
 ## How product matching works
 
