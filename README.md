@@ -46,3 +46,20 @@ Start the throwaway test database, then run pytest:
     pytest
 
 The tests build their own database from the Alembic migrations.
+
+## Evaluation
+
+`python -m evals.runner` sends 16 realistic emails through the real
+pipeline (real Gemini extraction, real database, rolled back afterwards)
+and compares the result with expected outcomes written in advance.
+
+Latest result (Gemini 3.5 Flash-Lite): 16 of 16 cases fully correct.
+The orders are never approved automatically (checked on every case).
+
+The cases cover clear orders, missing or past dates, vague quantities,
+look-alike part numbers, unknown products and senders, newsletters,
+questions, a quoted old order, and a prompt-injection attempt.
+
+Limits: the set is small and was written by the author, so it works as
+a regression suite and a smoke test, not as an accuracy estimate for
+real customer mail.
