@@ -12,6 +12,8 @@ from app.pipeline.service import process_pending
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("google_genai").setLevel(logging.WARNING)
     extractor = build_extractor()
 
     with SessionLocal() as db:
