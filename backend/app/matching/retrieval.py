@@ -17,6 +17,7 @@ class Candidate:
     sku: str
     name: str
     score: float
+    unit: str = "pcs"
 
 
 def find_candidates(
@@ -37,10 +38,16 @@ def find_candidates(
 
     score = func.word_similarity(query, Product.name).label("score")
     rows = db.execute(
-        select(Product.id, Product.sku, Product.name, score)
+        select(Product.id, Product.sku, Product.name, Product.unit, score)
         .where(score >= min_score)
         .order_by(score.desc(), Product.sku)
         .limit(limit)
     ).all()
 
-    return [Candidate(row.id, row.sku, row.name, float(row.score)) for row in rows]
+    return [
+        Candidate(
+            product_id=row.id, sku=row.sku, name=row.name,
+            score=float(row.score), unit=row.unit,
+        )
+        for row in rows
+    ]

@@ -59,3 +59,6 @@ def test_higher_min_score_removes_weaker_candidates(catalogue):
 
 def test_empty_catalogue_returns_nothing(db):
     assert find_candidates(db, "hex nut M8") == []
+
+def test_candidates_carry_the_product_unit(catalogue):
+    assert find_candidates(catalogue, "hex nut M8")[0].unit == "pcs"
