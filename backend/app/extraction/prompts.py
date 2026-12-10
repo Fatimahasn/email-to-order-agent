@@ -17,9 +17,15 @@ Rules:
 4. quantity must be a whole number. Use null if it is missing or vague
    ("a few", "a couple of", "some").
 5. Copy the unit as written ("pcs", "boxes"). Use null if none is stated.
-6. delivery_date: use the date in ISO format. If the year is missing,
-   use the next upcoming occurrence, based on "Today's date" given with
-   the email. If the date is ambiguous or missing, use null.
+6. delivery_date, in ISO format:
+   - If the email states a full date including the year, copy it exactly,
+     even if that date is in the past. Never move a stated date.
+   - If the year is missing, use the next upcoming occurrence, based on
+     "Today's date" given with the email.
+   - Relative expressions ("within two weeks", "next month", "ASAP") are
+     not dates. Use null.
+   - If the email gives several different dates, or the date is ambiguous
+     or missing, use null.
 7. Do not invent product names, SKUs, quantities, names or dates.
 8. You do not know the product catalogue. Do NOT judge whether a product
    description is specific enough. A separate step matches products.
