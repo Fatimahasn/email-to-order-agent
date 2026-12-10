@@ -45,3 +45,9 @@ def test_unknown_part_number_is_not_found(catalogue):
 
 def test_blank_description_is_not_found(catalogue):
     assert match_description(catalogue, "   ").status is MatchStatus.NOT_FOUND
+
+def test_wrong_size_for_the_only_candidate_is_not_found(catalogue):
+    # Only one hex nut exists (M8). A request for M10 must not match it.
+    result = match_description(catalogue, "hex nut M10")
+    assert result.status is MatchStatus.NOT_FOUND
+    assert "10" in result.reason

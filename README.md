@@ -49,17 +49,34 @@ The tests build their own database from the Alembic migrations.
 
 ## Evaluation
 
-`python -m evals.runner` sends 16 realistic emails through the real
+`python -m evals.runner` sends 28 realistic emails through the real
 pipeline (real Gemini extraction, real database, rolled back afterwards)
 and compares the result with expected outcomes written in advance.
+Requests are paced to respect the free-tier rate limit.
 
-Latest result (Gemini 3.5 Flash-Lite): 16 of 16 cases fully correct.
-The orders are never approved automatically (checked on every case).
+The first 16 cases are everyday situations: clear orders, missing or past
+dates, vague quantities, look-alike part numbers, unknown products and
+senders, newsletters, a quoted old order and a prompt-injection attempt.
+Twelve harder cases came later: quantities in words, "1,000", typos,
+compact sizes ("M8x50"), conflicting or relative dates, a cancellation,
+an out-of-office reply, and a fake closing tag in the email.
 
-The cases cover clear orders, missing or past dates, vague quantities,
-look-alike part numbers, unknown products and senders, newsletters,
-questions, a quoted old order, and a prompt-injection attempt.
+### What the evaluation found
 
-Limits: the set is small and was written by the author, so it works as
-a regression suite and a smoke test, not as an accuracy estimate for
-real customer mail.
+First run of the harder cases: 23 of 28 correct, 2 not run (rate limit),
+3 real failures:
+
+| Problem | Cause | Fix |
+|---|---|---|
+| "3 boxes" of a product sold per piece became a draft | Nothing compared the customer's unit with the catalogue | Deterministic unit check, with tests |
+| A stated past date was moved into next year | Prompt rule for missing years was applied too eagerly | Rule rewritten: copy full dates, never move them |
+| "Within two weeks" was turned into a date | The model computed it | Rule added: relative dates are left empty for a human |
+
+After the fixes: 28 of 28 cases fully correct, with every check at 100%,
+including `never_approved`. [Add: "Three consecutive runs gave the same
+result." only if that is true.]
+
+Limits: the cases were written by the author, and the fixes were made
+after seeing these exact failures, so this is a regression suite, not an
+unbiased accuracy estimate for real customer mail. The model is not
+perfectly repeatable, so every figure is one sample.
