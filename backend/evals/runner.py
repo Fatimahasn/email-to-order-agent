@@ -1,3 +1,4 @@
+import time
 import logging
 from dataclasses import dataclass, field
 from itertools import count
@@ -30,7 +31,24 @@ def _record(result: CaseResult, name: str, ok: bool, message: str) -> None:
     if not ok:
         result.failures.append(message)
 
+class PacedExtractor:
+    """Spaces out calls to stay under the free tier limit of 15 requests per minute."""
 
+    def __init__(self, inner, min_interval=4.5, clock=time.monotonic, sleep=time.sleep):
+        self._inner = inner
+        self._min_interval = min_interval
+        self._clock = clock
+        self._sleep = sleep
+        self._last_start = None
+
+    def extract(self, **kwargs):
+        if self._last_start is not None:
+            wait = self._min_interval - (self._clock() - self._last_start)
+            if wait > 0:
+                self._sleep(wait)
+        self._last_start = self._clock()
+        return self._inner.extract(**kwargs)
+    
 def run_case(db: Session, extractor: OrderExtractor, case: EvalCase) -> CaseResult:
     """Run one case through the real pipeline and compare with the expectation."""
     result = CaseResult(case)
@@ -115,7 +133,7 @@ def format_report(results: list[CaseResult]) -> str:
     lines = []
 
     for result in results:
-        mark = "PASS" if result.passed else "FAIL"
+        mark = "PASS" if result.passed else ("ERROR" if result.error else "FAIL")
         lines.append(f"[{mark}] {result.case.id}")
         if not result.passed:
             lines.append(f"       why this case exists: {result.case.why}")
@@ -165,7 +183,7 @@ def main() -> None:
 
     from evals.cases import CASES
 
-    extractor = build_extractor()
+    extractor = PacedExtractor(build_extractor())
     connection = engine.connect()
     transaction = connection.begin()
     db = Session(bind=connection, join_transaction_mode="create_savepoint")

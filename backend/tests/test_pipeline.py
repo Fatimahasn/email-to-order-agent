@@ -300,3 +300,14 @@ def test_batch_reports_each_outcome(catalogue):
     assert result.counts[EmailOutcome.SKIPPED] == 1
     assert result.counts[EmailOutcome.RETRY] == 1
     assert result.errors == 0
+
+def test_unit_mismatch_needs_review(catalogue):
+    email = add_email(catalogue)
+    items = [ExtractedItem(raw_text="ball bearing 6204-2RS", quantity=3, unit="boxes")]
+
+    process_email(catalogue, email, FakeExtractor(extracted(items)), TODAY)
+
+    order = get_order(catalogue, email)
+    assert order.status == "needs_review"
+    assert "boxes" in order.review_reason
+    assert order.items[0].product_id is not None     # the product itself was matched

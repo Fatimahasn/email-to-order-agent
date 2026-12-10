@@ -13,6 +13,7 @@ from app.extraction.schemas import ExtractedOrder
 from app.extraction.validation import validate_extraction
 from app.matching.matcher import match_description
 from app.matching.result import MatchStatus
+from app.matching.units import unit_problems
 from app.models import Customer, InboundEmail, Order, OrderItem
 from app.orders.decision import decide_status
 
@@ -75,6 +76,7 @@ def process_email(
         select(Customer).where(func.lower(Customer.email) == email.sender.lower())
     )
     matches = [match_description(db, item.raw_text) for item in extracted.items]
+    problems += unit_problems(extracted, matches)
     decision = decide_status(
         extracted, problems, matches, customer_known=customer is not None
     )
